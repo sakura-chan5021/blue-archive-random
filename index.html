@@ -53,8 +53,17 @@ textarea{min-height:125px;margin-top:8px;font-size:13px;line-height:1.6}
   <select id="kind"><option value="all">全員（生徒＋NPC・モブ）</option><option value="students">プレイアブル生徒のみ</option><option value="npc">NPC・モブ・ゲマトリアのみ</option></select>
   <label for="school" style="margin-top:12px">② 学園・勢力を選択</label>
   <select id="school"></select>
+  <label for="duration" style="margin-top:12px">③ ルーレット時間を選択</label>
+  <select id="duration">
+    <option value="0">0秒（すぐに結果を表示）</option>
+    <option value="1">1秒</option><option value="2">2秒</option>
+    <option value="3">3秒</option><option value="4" selected>4秒（おすすめ）</option>
+    <option value="5">5秒</option><option value="6">6秒</option>
+    <option value="7">7秒</option><option value="8">8秒</option>
+    <option value="9">9秒</option><option value="10">10秒</option>
+  </select>
   <div class="person" id="person">？？？</div>
-  <div class="hint" id="hint">抽選範囲を選んで抽選してね</div>
+  <div class="hint" id="hint">抽選範囲と時間を選んで抽選してね</div>
   <button id="draw">ランダム抽選する</button>
   <a class="result-link" id="open" target="_blank" rel="noopener noreferrer">pixiv百科事典の記事を開く ↗</a>
   <div class="status" id="status">生徒データを読み込み中…</div>
@@ -184,7 +193,7 @@ function draw(){
  personEl.classList.add('spinning');
  hintEl.textContent='運命の抽選中…';
  statusEl.textContent='誰が選ばれるか…？';
- const started=Date.now(), duration=4000;
+ const started=Date.now(), duration=Number(document.getElementById('duration').value)*1000;
  let lastName='';
  function tick(){
    const elapsed=Date.now()-started, progress=Math.min(1,elapsed/duration);
@@ -215,7 +224,7 @@ function draw(){
    renderHistory();
    isDrawing=false;drawButton.disabled=false;drawButton.textContent='もう一度抽選する';
  }
- tick();
+ if(duration===0)finish();else tick();
 }
 function updateScope(){
  if(isDrawing)return;
