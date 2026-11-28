@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#69b9e8">
+<title>今日の当番は誰だ！？シャーレの当番ランダム抽選！</title>
+<style>
+:root{color-scheme:light;--blue:#65b8e8;--navy:#23445e;--bg:#edf7fc;--line:#d8ebf7}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;background:linear-gradient(145deg,#eaf7ff,#f8fbff);color:var(--navy);min-height:100vh;display:grid;place-items:center;padding:16px}
+main{width:min(100%,580px);background:#fff;border:1px solid var(--line);border-radius:24px;padding:clamp(17px,4vw,26px);box-shadow:0 12px 36px #32698b18}
+header{text-align:center}.logo{font-size:12px;letter-spacing:.16em;color:#5a9ec8;font-weight:800}
+h1{font-size:clamp(18px,4.2vw,23px);line-height:1.35;margin:8px 0 4px}.sub{font-size:13px;color:#66849a}
+.panel{margin-top:20px;background:var(--bg);border-radius:18px;padding:18px;text-align:center}
+label{display:block;text-align:left;font-weight:700;font-size:13px;margin:0 0 7px}
+select,textarea{width:100%;border:1px solid #c8dfea;border-radius:11px;padding:11px;background:#fff;color:var(--navy);font:inherit}
+.person{font-size:27px;font-weight:800;min-height:42px;margin:12px 0 5px;overflow-wrap:anywhere;transition:transform .12s ease,color .12s ease}
+.person.spinning{color:#258cc8;transform:scale(1.06);text-shadow:0 2px 12px #65b8e855}
+button:disabled{opacity:.65;cursor:wait}
+@media(prefers-reduced-motion:reduce){.person{transition:none}}
+.hint{font-size:12px;color:#66849a;min-height:19px}
+button{border:0;border-radius:13px;background:var(--blue);color:#fff;font-weight:800;font-size:15px;padding:13px 16px;width:100%;margin-top:12px;cursor:pointer}
+button.secondary{background:#e7f3fa;color:#326b8e;border:1px solid #c8e1f0}
+button.danger{background:#fff0f0;color:#a34c4c;border:1px solid #f0d0d0}
+a{color:#267fb5;font-weight:700}
+.result-link{display:none;margin-top:12px;text-decoration:none;border:1px solid #b9dced;border-radius:12px;padding:12px;background:#fff}
+section.block{margin-top:20px}
+h2{font-size:16px;margin:0 0 10px}
+.history{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.history li{border:1px solid var(--line);border-radius:11px;padding:10px 12px;display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:13px}
+.history small{display:block;color:#71899a;margin-top:3px}
+.history a{text-decoration:none;white-space:nowrap}
+.empty{color:#71899a;font-size:13px;padding:12px;background:#f7fbfd;border-radius:10px}
+details{margin-top:18px;border-top:1px solid var(--line);padding-top:15px}
+summary{cursor:pointer;font-weight:750;font-size:14px}
+textarea{min-height:125px;margin-top:8px;font-size:13px;line-height:1.6}
+.note{font-size:11px;color:#71899a;line-height:1.65;margin-top:15px}
+.row{display:flex;gap:8px}.row button{flex:1}
+.status{font-size:12px;color:#3c789b;background:#e5f4fc;padding:8px 10px;border-radius:9px;margin-top:10px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="logo">BLUE ARCHIVE × PIXIV DICTIONARY</div>
+  <h1>今日の当番は誰だ！？<br>シャーレの当番ランダム抽選！</h1>
+  <div class="sub">生徒・NPC・モブ・ゲマトリアを学園／勢力別に抽選</div>
+</header>
+
+<section class="panel">
+  <label for="kind">① 抽選する人物の種類</label>
+  <select id="kind"><option value="all">全員（生徒＋NPC・モブ）</option><option value="students">プレイアブル生徒のみ</option><option value="npc">NPC・モブ・ゲマトリアのみ</option></select>
+  <label for="school" style="margin-top:12px">② 学園・勢力を選択</label>
+  <select id="school"></select>
+  <div class="person" id="person">？？？</div>
+  <div class="hint" id="hint">抽選範囲を選んで抽選してね</div>
+  <button id="draw">ランダム抽選する</button>
+  <a class="result-link" id="open" target="_blank" rel="noopener noreferrer">pixiv百科事典の記事を開く ↗</a>
+  <div class="status" id="status">生徒データを読み込み中…</div>
+</section>
+
+<section class="block">
+  <h2>抽選履歴</h2>
+  <div id="historyArea"><div class="empty">まだ抽選履歴はありません。</div></div>
+  <div class="row">
+    <button class="secondary" id="export" type="button">履歴をコピー</button>
+    <button class="danger" id="clear" type="button">履歴を消去</button>
+  </div>
+</section>
+
+<details>
+  <summary>プレイアブル生徒の抽選対象を編集する</summary>
+  <p style="font-size:12px;color:#66849a">編集したい学園を上の抽選範囲で選択してから、名前を1行に1人ずつ入力して「一覧を保存」を押してね。全学園モード中は編集できません。NPC一覧はこの画面からは編集できません。</p>
+  <label for="editor" style="margin-top:12px">キャラクター名（1行に1人）</label>
+  <textarea id="editor" spellcheck="false"></textarea>
+  <button id="save" type="button">この学園の一覧を保存</button>
+  <p class="note">記事名と入力した名前が一致しない場合、リンク先の記事が見つからないことがあります。</p>
+</details>
+
+<p class="note">プレイアブル生徒はBlue Archive APIから取得し、取得できたデータはブラウザにキャッシュします。NPC・モブは攻略WikiのNPC一覧を参考に収録しています。抽選履歴と未抽選リストはこのブラウザ内に保存されます。全員が選ばれると、その範囲の未抽選リストが自動でリセットされ、次の周回に入ります。pixiv百科事典の記事を自動収集する機能はありません。生徒データAPIが利用できない場合は、内蔵の一部サンプルのみとなるため、画面の状態表示を確認してください。<br>データ参考：<a href="https://bluearchive-api.skyia.jp/" target="_blank" rel="noopener">Blue Archive API</a> ／ <a href="https://bluearchive.wikiru.jp/?cmd=read&page=NPC%E4%B8%80%E8%A6%A7" target="_blank" rel="noopener">攻略Wiki NPC一覧</a></p>
+</main>
+<script>
+const initialData = {
+"アビドス高等学校":["砂狼シロコ","小鳥遊ホシノ","黒見セリカ","十六夜ノノミ","奥空アヤネ"],
+"ゲヘナ学園":["空崎ヒナ","銀鏡イオリ","火宮チナツ","天雨アコ","陸八魔アル","鬼方カヨコ","浅黄ムツキ","伊草ハルカ","黒舘ハルナ","愛清フウカ","牛牧ジュリ"],
+"ミレニアムサイエンススクール":["早瀬ユウカ","天童アリス","才羽モモイ","才羽ミドリ","花岡ユズ","小鈎ハレ","音瀬コタマ","白石ウタハ","豊見コトリ","各務チヒロ","明星ヒマリ","生塩ノア"],
+"トリニティ総合学園":["聖園ミカ","桐藤ナギサ","剣先ツルギ","静山マシロ","浦和ハナコ","下江コハル","阿慈谷ヒフミ","白洲アズサ","桐生キキョウ","若葉ヒナタ","守月スズミ","古関ウイ"],
+"百鬼夜行連合学院":["久田イズナ","千鳥ミチル","桑上カホ","春日ツバキ","和楽チセ","朝比奈フィーナ","河和シズコ","大野ツクヨ","水羽ミモリ"],
+"山海経高級中学校":["朱城ルミ","鹿山レイジョ","近衛ミナ","竜華キサキ"],
+"レッドウィンター連邦学園":["連河チェリノ","池倉マリナ","安守ミノリ","間宵シグレ","天見ノドカ","ヤクモ"],
+"ヴァルキューレ警察学校":["中務キリノ","合歓垣フブキ","尾刃カンナ"],
+"SRT特殊学園":["月雪ミヤコ","空井サキ","風倉モエ"],
+"アリウス分校":["秤アツコ","錠前サオリ","槌永ヒヨリ","戒野ミサキ"],
+"ハイランダー鉄道学園":["御稜ナグサ","橘ヒカリ","橘ノゾミ"],
+"その他・所属未分類":["七神リン","由良木モモカ","アユム","ソラ","プラナ","アロナ","先生"]
+};
+const KEY_DATA='ba_pixiv_random_roster_v4', KEY_HISTORY='ba_pixiv_random_history_v4', KEY_BAGS='ba_pixiv_random_bags_v4', KEY_API_CACHE='ba_pixiv_students_cache_v4';
+let roster={...initialData};
+let npcRoster={
+'シッテムの箱':['アロナ','プラナ'],
+'アビドス高等学校':['ユメ'],
+'アリウス分校':['マイア','バルバラ','アリウス生徒','ユスティナ信徒','水着信徒','黙示録の天使'],
+'ヴァルキューレ警察学校':['ミスズ','ヴァルキューレ生徒','ヴァルキューレ海警'],
+'オデュッセイア海洋高等学校':['ミナト','アミ','スミカ','ミツキ','サナエ','マキナ','サユリ','オデュッセイア生徒','トライデント部員','クルーズ運営部員'],
+'クロノススクール':['マイ','シノン'],
+'ゲヘナ学園':['マユミ','カレン','ショウコ','ゲヘナ生徒','風紀委員','救急医学部員','温泉開発部員','万魔殿','陸上部員'],
+'山海経高級中学校':['カナエ','カグヤ','山海経生徒','玄武商会メンバー','玄龍門','京劇部員'],
+'トリニティ総合学園':['トリニティ生徒','ティーパーティー','正義実現委員会部員','正義実現委員会部員（体操服）','シスターフッド'],
+'ハイランダー鉄道学園':['スオウ','列車乗務員'],
+'百鬼夜行連合学院':['クズノハ','アヤメ'],
+'ミレニアムサイエンススクール':['疑似科学部','ミレニアム生徒'],
+'レッドウィンター連邦学園':['レッドウィンター生徒'],
+'連邦生徒会':['リン','モモカ','アユム','行政官'],
+'SRT特殊学園':['ユキノ'],
+'ワイルドハント芸術学院':['カノン','サヨ','アキラ','ヒロミ','ツムギ','ワイルドハント生徒','寮監隊'],
+'その他・組織':['カイ','アケミ','ナナミ','アスカ','ニヤニヤ教授','スイコ','ナゴミ','ヨウコ','スケバン（MG）','スケバン（SMG）','スケバン（SR）','海辺のスケバン（MG）','海辺のスケバン（SMG）','ヘルメット団幹部','ヘルメット団','暴走族ボス','暴走族','傭兵','バニーガール・ガード','マフィア','組織員','海賊','ソラ','カイテンレッド','カイテンブラック','カイテングリーン','カイテンイエロー','カイテンピンク','プレジデント','ジェネラル','カイザーPMC理事','PMC兵士','カイザーの特殊部隊員','黒亀組の組員','黒服','マエストロ','ゴルコンダ＆デカルコマニー','フランシス','オーウェル','ベアトリーチェ','地下生活者','プレナパテス','デカグラマトン','マルクト','アイン','ソフ','オウル','デカグラマトンの兵士','レイバー','ドン・アランチーノ','無名の司祭','オートマタ兵士（ロボット）','無名の守護者','無貌の形代','付喪神（化け傘）','くねくね','ペロロ','柴大将','ニャン天丸','デカルト','スズメ亭の女将','DJ B.o.B','シャインキャット']
+};
+let history=[], bags={}, apiLoaded=false;
+function load(key,fallback){try{const x=JSON.parse(localStorage.getItem(key)||'null');return x??fallback;}catch(e){return fallback;}}
+const savedRoster=load(KEY_DATA,load('ba_pixiv_random_roster_v3',null));if(savedRoster&&typeof savedRoster==='object')roster={...roster,...savedRoster};
+const cachedStudents=load(KEY_API_CACHE,null);if(cachedStudents&&Array.isArray(cachedStudents)){applyApiStudents(cachedStudents);apiLoaded=true;}
+history=load(KEY_HISTORY,load('ba_pixiv_random_history_v3',[]));if(!Array.isArray(history))history=[];
+bags=load(KEY_BAGS,{});if(!bags||typeof bags!=='object')bags={};
+
+const ALL='__ALL__';
+const schoolEl=document.getElementById('school'), kindEl=document.getElementById('kind'), editor=document.getElementById('editor');
+const personEl=document.getElementById('person'), hintEl=document.getElementById('hint'), openEl=document.getElementById('open');
+const statusEl=document.getElementById('status');
+function saveBags(){try{localStorage.setItem(KEY_BAGS,JSON.stringify(bags));}catch(e){}}
+function applyApiStudents(data){
+ const next={};
+ for(const item of data){if(!item||!item.name||!item.school)continue;(next[item.school]??=[]).push(item.name);}
+ for(const [school,names] of Object.entries(next))roster[school]=[...new Set(names)];
+}
+function getPool(scope){
+ const kind=kindEl.value, out=[];
+ const add=(source,type)=>{for(const [school,names] of Object.entries(source)){if(scope!==ALL&&scope!==school)continue;for(const name of names||[])if(name)out.push({name,school,type});}};
+ if(kind!=='npc')add(roster,'student');
+ if(kind!=='students')add(npcRoster,'npc');
+ return out;
+}
+function fillEditor(){editor.value=schoolEl.value===ALL?'':(roster[schoolEl.value]||[]).join('\n');editor.disabled=schoolEl.value===ALL;document.getElementById('save').disabled=schoolEl.value===ALL;}
+function fillSchools(){
+ schoolEl.innerHTML='';
+ const all=document.createElement('option');all.value=ALL;all.textContent='全学園・全勢力';schoolEl.appendChild(all);
+ [...new Set([...Object.keys(roster),...Object.keys(npcRoster)])].sort((a,b)=>a.localeCompare(b,'ja')).forEach(s=>{const o=document.createElement('option');o.value=s;o.textContent=s;schoolEl.appendChild(o);});
+ schoolEl.value=ALL;fillEditor();
+}
+function articleUrl(name){return 'https://dic.pixiv.net/a/'+encodeURIComponent(name);}
+function renderHistory(){
+ const area=document.getElementById('historyArea');
+ if(!history.length){area.innerHTML='<div class="empty">まだ抽選履歴はありません。</div>';return;}
+ const ul=document.createElement('ul');ul.className='history';
+ history.slice(0,40).forEach(item=>{
+  const li=document.createElement('li'), left=document.createElement('div'), name=document.createElement('strong'), meta=document.createElement('small'), link=document.createElement('a');
+  name.textContent=item.name;meta.textContent=item.scopeLabel+' ・ '+item.time;left.append(name,meta);
+  link.href=articleUrl(item.name);link.target='_blank';link.rel='noopener noreferrer';link.textContent='記事を開く ↗';
+  li.append(left,link);ul.appendChild(li);
+ });
+ area.replaceChildren(ul);
+}
+let isDrawing=false;
+function draw(){
+ if(isDrawing)return;
+ const scope=schoolEl.value,pool=getPool(scope);
+ if(!pool.length){personEl.textContent='対象がありません';hintEl.textContent='抽選対象を登録してください';openEl.style.display='none';return;}
+ let bag=Array.isArray(bags[scope])?bags[scope]:[];
+ const validKeys=new Set(pool.map(x=>x.type+'::'+x.school+'::'+x.name));
+ bag=bag.filter(k=>validKeys.has(k));
+ const poolByKey=new Map(pool.map(x=>[x.type+'::'+x.school+'::'+x.name,x]));
+ if(!bag.length){
+   bag=pool.map(x=>x.type+'::'+x.school+'::'+x.name);
+   for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]];}
+   statusEl.textContent='未抽選リストをリセットしました。新しい周回を開始！';
+ }
+ const chosenKey=bag[bag.length-1], chosen=poolByKey.get(chosenKey);
+ if(!chosen)return;
+ isDrawing=true;
+ const drawButton=document.getElementById('draw');
+ drawButton.disabled=true;
+ drawButton.textContent='抽選中…';
+ openEl.style.display='none';
+ personEl.classList.add('spinning');
+ hintEl.textContent='運命の抽選中…';
+ statusEl.textContent='誰が選ばれるか…？';
+ const started=Date.now(), duration=4000;
+ let lastName='';
+ function tick(){
+   const elapsed=Date.now()-started, progress=Math.min(1,elapsed/duration);
+   if(progress>=1){
+     finish();
+     return;
+   }
+   let preview=pool[Math.floor(Math.random()*pool.length)];
+   if(pool.length>1){let attempts=0;while(preview.name===lastName&&attempts++<8)preview=pool[Math.floor(Math.random()*pool.length)];}
+   lastName=preview.name;
+   personEl.textContent=preview.name;
+   const delay=55+Math.pow(progress,2.2)*340;
+   setTimeout(tick,delay);
+ }
+ function finish(){
+   bag.pop();
+   bags[scope]=bag;saveBags();
+   personEl.textContent=chosen.name;
+   personEl.classList.remove('spinning');
+   const scopeLabel=(scope===ALL?'全学園・全勢力':scope)+'／'+({all:'全員',students:'生徒のみ',npc:'NPC・モブ'}[kindEl.value]);
+   hintEl.textContent=`${scopeLabel} ・ 残り${bag.length}人（今回を含めず）`;
+   openEl.href=articleUrl(chosen.name);openEl.style.display='block';
+   if(bag.length===0)statusEl.textContent='この範囲の全員が選ばれました。次回は新しい周回になります。';
+   else statusEl.textContent='重複なし抽選：有効 ・ この周回の未抽選 '+bag.length+'人';
+   history.unshift({name:chosen.name,school:chosen.school,scopeLabel,time:new Date().toLocaleString('ja-JP')});
+   history=history.slice(0,150);
+   try{localStorage.setItem(KEY_HISTORY,JSON.stringify(history));}catch(e){}
+   renderHistory();
+   isDrawing=false;drawButton.disabled=false;drawButton.textContent='もう一度抽選する';
+ }
+ tick();
+}
+function updateScope(){
+ if(isDrawing)return;
+ const drawButton=document.getElementById('draw');drawButton.textContent='ランダム抽選する';
+ fillEditor();personEl.textContent='？？？';hintEl.textContent='「ランダム抽選する」を押してね';openEl.style.display='none';
+ const n=getPool(schoolEl.value).length;const left=(bags[schoolEl.value]||[]).length;
+ statusEl.textContent=`重複なし抽選：有効 ・ 登録${n}件 / 未抽選${left||n}件`;
+}
+schoolEl.addEventListener('change',updateScope);kindEl.addEventListener('change',updateScope);
+document.getElementById('draw').addEventListener('click',draw);
+document.getElementById('save').addEventListener('click',()=>{
+ if(schoolEl.value===ALL)return;
+ roster[schoolEl.value]=editor.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ bags={}; // roster changed; reset all cycles to avoid stale entries
+ try{localStorage.setItem(KEY_DATA,JSON.stringify(roster));}catch(e){}
+ saveBags();
+ hintEl.textContent='抽選対象を'+roster[schoolEl.value].length+'人に更新しました';
+ personEl.textContent='？？？';openEl.style.display='none';
+ statusEl.textContent='抽選対象を変更したため、未抽選リストをリセットしました。';
+});
+document.getElementById('clear').addEventListener('click',()=>{
+ if(!confirm('抽選履歴をすべて消去しますか？'))return;
+ history=[];try{localStorage.removeItem(KEY_HISTORY);}catch(e){}renderHistory();
+});
+document.getElementById('export').addEventListener('click',async()=>{
+ const textValue=history.map(x=>`${x.time}\t${x.scopeLabel}\t${x.name}\t${articleUrl(x.name)}`).join('\n')||'履歴はありません';
+ try{await navigator.clipboard.writeText(textValue);alert('抽選履歴をコピーしました。');}
+ catch(e){prompt('履歴をコピーしてください',textValue);}
+});
+fillSchools();renderHistory();
+(async()=>{
+ try{
+  const response=await fetch('https://bluearchive-api.skyia.jp/api/students',{cache:'no-store'});
+  if(!response.ok)throw new Error('API '+response.status);
+  const result=await response.json();
+  if(result.message!=='success'||!Array.isArray(result.data)||!result.data.length)throw new Error('データ形式が不正です');
+  applyApiStudents(result.data);apiLoaded=true;
+  try{localStorage.setItem(KEY_API_CACHE,JSON.stringify(result.data));}catch(e){}
+  fillSchools();updateScope();
+  statusEl.textContent=`生徒データ取得完了：${result.data.length}件＋NPC・モブ一覧／重複なし抽選`;
+ }catch(error){
+  statusEl.textContent='生徒データAPIに接続できませんでした。現在は内蔵サンプル＋NPC一覧で動作中です。ネット接続後に再読み込みしてください。';
+ }
+})();
+</script>
+</body>
+</html>
