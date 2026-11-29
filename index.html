@@ -17,6 +17,8 @@ label{display:block;text-align:left;font-weight:700;font-size:13px;margin:0 0 7p
 select,textarea{width:100%;border:1px solid #c8dfea;border-radius:11px;padding:11px;background:#fff;color:var(--navy);font:inherit}
 .person{font-size:27px;font-weight:800;min-height:42px;margin:12px 0 5px;overflow-wrap:anywhere;transition:transform .12s ease,color .12s ease}
 .person.spinning{color:#258cc8;transform:scale(1.06);text-shadow:0 2px 12px #65b8e855}
+.avatar{width:76px;height:76px;margin:8px auto 4px;border-radius:13px;overflow:hidden;background:#e6f3fa;border:1px solid #c8e1f0;box-shadow:0 3px 10px #23445e18;display:grid;place-items:center}
+.avatar[hidden]{display:none}.avatar img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block}.avatar-fallback{font-size:12px;font-weight:800;color:#66849a;text-align:center;padding:5px;line-height:1.35}
 button:disabled{opacity:.65;cursor:wait}
 @media(prefers-reduced-motion:reduce){.person{transition:none}}
 .hint{font-size:12px;color:#66849a;min-height:19px}
@@ -43,7 +45,7 @@ textarea{min-height:125px;margin-top:8px;font-size:13px;line-height:1.6}
 <body>
 <main>
 <header>
-  <div class="logo">BLUE ARCHIVE × PIXIV DICTIONARY</div>
+  <div class="logo">BLUE ARCHIVE × PIXIV DICTIONARY · VER.10</div>
   <h1>今日の当番は誰だ！？<br>シャーレの当番ランダム抽選！</h1>
   <div class="sub">生徒・NPC・モブ・ゲマトリアを学園／勢力別に抽選</div>
 </header>
@@ -63,6 +65,7 @@ textarea{min-height:125px;margin-top:8px;font-size:13px;line-height:1.6}
     <option value="9">9秒</option><option value="10">10秒</option>
   </select>
   <div class="person" id="person">？？？</div>
+  <div class="avatar" id="avatar" hidden><img id="avatarImage" alt="" hidden><span class="avatar-fallback" id="avatarFallback">画像準備中</span></div>
   <div class="hint" id="hint">抽選範囲と時間を選んで抽選してね</div>
   <button id="draw">ランダム抽選する</button>
   <a class="result-link" id="open" target="_blank" rel="noopener noreferrer">pixiv百科事典の記事を開く ↗</a>
@@ -87,7 +90,7 @@ textarea{min-height:125px;margin-top:8px;font-size:13px;line-height:1.6}
   <p class="note">記事名と入力した名前が一致しない場合、リンク先の記事が見つからないことがあります。</p>
 </details>
 
-<p class="note">プレイアブル生徒はBlue Archive APIから取得し、取得できたデータはブラウザにキャッシュします。NPC・モブは攻略WikiのNPC一覧を参考に収録しています。抽選履歴と未抽選リストはこのブラウザ内に保存されます。全員が選ばれると、その範囲の未抽選リストが自動でリセットされ、次の周回に入ります。pixiv百科事典の記事を自動収集する機能はありません。生徒データAPIが利用できない場合は、内蔵の一部サンプルのみとなるため、画面の状態表示を確認してください。<br>データ参考：<a href="https://bluearchive-api.skyia.jp/" target="_blank" rel="noopener">Blue Archive API</a> ／ <a href="https://bluearchive.wikiru.jp/?cmd=read&page=NPC%E4%B8%80%E8%A6%A7" target="_blank" rel="noopener">攻略Wiki NPC一覧</a></p>
+<p class="note">プレイアブル生徒はBlue Archive APIから取得し、取得できたデータはブラウザにキャッシュします。NPC・モブは攻略WikiのNPC一覧を参考に収録しています。抽選履歴と未抽選リストはこのブラウザ内に保存されます。全員が選ばれると、その範囲の未抽選リストが自動でリセットされ、次の周回に入ります。pixiv百科事典の記事を自動収集する機能はありません。生徒データAPIが利用できない場合は、内蔵の一部サンプルのみとなるため、画面の状態表示を確認してください。<br>キャラクター画像は外部の非公式データAPIから取得します。画像が見つからない場合は名前入りの代替表示になります。<br>データ参考：<a href="https://bluearchive-api.skyia.jp/" target="_blank" rel="noopener">Blue Archive API</a> ／ <a href="https://bluearchive.wikiru.jp/?cmd=read&page=NPC%E4%B8%80%E8%A6%A7" target="_blank" rel="noopener">攻略Wiki NPC一覧</a></p>
 </main>
 <script>
 const initialData = {
@@ -136,6 +139,9 @@ const ALL='__ALL__';
 const schoolEl=document.getElementById('school'), kindEl=document.getElementById('kind'), editor=document.getElementById('editor');
 const personEl=document.getElementById('person'), hintEl=document.getElementById('hint'), openEl=document.getElementById('open');
 const statusEl=document.getElementById('status');
+const avatarEl=document.getElementById('avatar'), avatarImage=document.getElementById('avatarImage'), avatarFallback=document.getElementById('avatarFallback');
+const portraitCache=new Map();let avatarRequest=0;let portraitIndexPromise=null;
+function normalizeCharacterName(value){return String(value||'').replace(/[\s　（）()・]/g,'').toLowerCase();}
 function saveBags(){try{localStorage.setItem(KEY_BAGS,JSON.stringify(bags));}catch(e){}}
 function applyApiStudents(data){
  const next={};
@@ -157,6 +163,63 @@ function fillSchools(){
  schoolEl.value=ALL;fillEditor();
 }
 function articleUrl(name){return 'https://dic.pixiv.net/a/'+encodeURIComponent(name);}
+function hideAvatar(){avatarRequest++;avatarEl.hidden=true;avatarImage.hidden=true;avatarImage.removeAttribute('src');}
+function showFallback(name){avatarEl.hidden=false;avatarImage.hidden=true;avatarFallback.hidden=false;avatarFallback.textContent=(name||'画像なし')+'\n画像なし';}
+async function loadPortraitIndex(){
+ if(portraitIndexPromise)return portraitIndexPromise;
+ portraitIndexPromise=(async()=>{
+  // Japanese search tags and official-style icon URLs are supplied by this community API.
+  const response=await fetch('https://ba.joexyz.online/api/v1/students?limit=500',{cache:'force-cache'});
+  if(!response.ok)throw new Error('student image API '+response.status);
+  const payload=await response.json();
+  const rows=Array.isArray(payload)?payload:(Array.isArray(payload.data)?payload.data:[]);
+  if(!rows.length)throw new Error('画像データがありません');
+  const index=new Map();
+  for(const item of rows){
+   const image=item?.iconUrl||item?.portraitUrl||item?.photoUrl||null;
+   if(!image)continue;
+   const aliases=[item?.nameJP,item?.name,item?.devName,...(Array.isArray(item?.searchTags)?item.searchTags:[])].filter(Boolean);
+   for(const alias of aliases){
+    const key=normalizeCharacterName(alias);
+    if(key&&!index.has(key))index.set(key,image);
+   }
+  }
+  if(!index.size)throw new Error('画像URLがありません');
+  return index;
+ })().catch(error=>{portraitIndexPromise=null;throw error;});
+ return portraitIndexPromise;
+}
+async function showCharacterImage(character){
+ hideAvatar();
+ const requestId=avatarRequest;
+ if(!character || character.type!=='student'){showFallback(character?.name||'画像なし');return;}
+ const name=character.name;
+ try{
+  let imageUrl=portraitCache.get(name);
+  if(imageUrl===undefined){
+   const index=await loadPortraitIndex();
+   const key=normalizeCharacterName(name);
+   imageUrl=index.get(key)||null;
+   if(!imageUrl){
+    // Some datasets list only a given name or nickname in Japanese searchTags.
+    // Prefer the longest alias contained in the roster name to avoid weak matches.
+    let bestLength=0;
+    for(const [candidate,url] of index){
+     if(candidate.length>=2 && (key.includes(candidate)||candidate.includes(key))){
+      const score=Math.min(candidate.length,key.length);
+      if(score>bestLength){bestLength=score;imageUrl=url;}
+     }
+    }
+   }
+   portraitCache.set(name,imageUrl);
+  }
+  if(requestId!==avatarRequest)return;
+  if(!imageUrl)throw new Error('portrait not found');
+  avatarImage.onload=()=>{if(requestId!==avatarRequest)return;avatarFallback.hidden=true;avatarImage.hidden=false;avatarEl.hidden=false;};
+  avatarImage.onerror=()=>{if(requestId===avatarRequest)showFallback(name);};
+  avatarImage.src=imageUrl;
+ }catch(error){if(requestId===avatarRequest)showFallback(name);}
+}
 function renderHistory(){
  const area=document.getElementById('historyArea');
  if(!history.length){area.innerHTML='<div class="empty">まだ抽選履歴はありません。</div>';return;}
@@ -186,10 +249,12 @@ function draw(){
  const chosenKey=bag[bag.length-1], chosen=poolByKey.get(chosenKey);
  if(!chosen)return;
  isDrawing=true;
+ hideAvatar();
  const drawButton=document.getElementById('draw');
  drawButton.disabled=true;
  drawButton.textContent='抽選中…';
  openEl.style.display='none';
+ hideAvatar();
  personEl.classList.add('spinning');
  hintEl.textContent='運命の抽選中…';
  statusEl.textContent='誰が選ばれるか…？';
@@ -213,6 +278,7 @@ function draw(){
    bags[scope]=bag;saveBags();
    personEl.textContent=chosen.name;
    personEl.classList.remove('spinning');
+   showCharacterImage(chosen);
    const scopeLabel=(scope===ALL?'全学園・全勢力':scope)+'／'+({all:'全員',students:'生徒のみ',npc:'NPC・モブ'}[kindEl.value]);
    hintEl.textContent=`${scopeLabel} ・ 残り${bag.length}人（今回を含めず）`;
    openEl.href=articleUrl(chosen.name);openEl.style.display='block';
@@ -229,7 +295,7 @@ function draw(){
 function updateScope(){
  if(isDrawing)return;
  const drawButton=document.getElementById('draw');drawButton.textContent='ランダム抽選する';
- fillEditor();personEl.textContent='？？？';hintEl.textContent='「ランダム抽選する」を押してね';openEl.style.display='none';
+ fillEditor();personEl.textContent='？？？';hintEl.textContent='「ランダム抽選する」を押してね';openEl.style.display='none';hideAvatar();
  const n=getPool(schoolEl.value).length;const left=(bags[schoolEl.value]||[]).length;
  statusEl.textContent=`重複なし抽選：有効 ・ 登録${n}件 / 未抽選${left||n}件`;
 }
