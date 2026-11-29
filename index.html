@@ -45,14 +45,16 @@ textarea{min-height:125px;margin-top:8px;font-size:13px;line-height:1.6}
 <body>
 <main>
 <header>
-  <div class="logo">BLUE ARCHIVE × PIXIV DICTIONARY · VER.10</div>
+  <div class="logo">BLUE ARCHIVE × PIXIV DICTIONARY · VER.13</div>
   <h1>今日の当番は誰だ！？<br>シャーレの当番ランダム抽選！</h1>
   <div class="sub">生徒・NPC・モブ・ゲマトリアを学園／勢力別に抽選</div>
 </header>
 
 <section class="panel">
   <label for="kind">① 抽選する人物の種類</label>
-  <select id="kind"><option value="all">全員（生徒＋NPC・モブ）</option><option value="students">プレイアブル生徒のみ</option><option value="npc">NPC・モブ・ゲマトリアのみ</option></select>
+  <select id="kind"><option value="all">全員（生徒＋NPC・モブ等）</option><option value="students">プレイアブル生徒のみ</option><option value="npc">NPC・モブ・ゲマトリア等のみ</option></select>
+  <label for="category" style="margin-top:12px">①-2 抽選カテゴリ（NPC等を選択時）</label>
+  <select id="category"><option value="all">NPC等すべて</option><option value="npc">NPC（個人名のある人物）</option><option value="gematria">ゲマトリア</option><option value="mob">モブ</option><option value="decagrammaton">デカグラマトン</option></select>
   <label for="school" style="margin-top:12px">② 学園・勢力を選択</label>
   <select id="school"></select>
   <label for="duration" style="margin-top:12px">③ ルーレット時間を選択</label>
@@ -90,7 +92,7 @@ textarea{min-height:125px;margin-top:8px;font-size:13px;line-height:1.6}
   <p class="note">記事名と入力した名前が一致しない場合、リンク先の記事が見つからないことがあります。</p>
 </details>
 
-<p class="note">プレイアブル生徒はBlue Archive APIから取得し、取得できたデータはブラウザにキャッシュします。NPC・モブは攻略WikiのNPC一覧を参考に収録しています。抽選履歴と未抽選リストはこのブラウザ内に保存されます。全員が選ばれると、その範囲の未抽選リストが自動でリセットされ、次の周回に入ります。pixiv百科事典の記事を自動収集する機能はありません。生徒データAPIが利用できない場合は、内蔵の一部サンプルのみとなるため、画面の状態表示を確認してください。<br>キャラクター画像は外部の非公式データAPIから取得します。画像が見つからない場合は名前入りの代替表示になります。<br>データ参考：<a href="https://bluearchive-api.skyia.jp/" target="_blank" rel="noopener">Blue Archive API</a> ／ <a href="https://bluearchive.wikiru.jp/?cmd=read&page=NPC%E4%B8%80%E8%A6%A7" target="_blank" rel="noopener">攻略Wiki NPC一覧</a></p>
+<p class="note">プレイアブル生徒はBlue Archive APIから取得し、取得できたデータはブラウザにキャッシュします。NPC・ゲマトリア・モブ・デカグラマトンは攻略Wiki等の公開資料を参考に収録し、画像が確認できる人物はWikiのギャラリー画像一覧からアイコン／ポートレートを探して取得します。抽選履歴と未抽選リストはこのブラウザ内に保存されます。全員が選ばれると、その範囲の未抽選リストが自動でリセットされ、次の周回に入ります。pixiv百科事典の記事を自動収集する機能はありません。生徒データAPIが利用できない場合は、内蔵の一部サンプルのみとなるため、画面の状態表示を確認してください。<br>キャラクター画像は外部の非公式データAPIまたはWikiのギャラリー画像一覧からアイコン／ポートレートを探して取得します。画像が見つからない場合は名前入りの代替表示になります。<br>データ参考：<a href="https://bluearchive-api.skyia.jp/" target="_blank" rel="noopener">Blue Archive API</a> ／ <a href="https://bluearchive.wikiru.jp/?cmd=read&page=NPC%E4%B8%80%E8%A6%A7" target="_blank" rel="noopener">攻略Wiki NPC一覧</a></p>
 </main>
 <script>
 const initialData = {
@@ -111,7 +113,7 @@ const KEY_DATA='ba_pixiv_random_roster_v4', KEY_HISTORY='ba_pixiv_random_history
 let roster={...initialData};
 let npcRoster={
 'シッテムの箱':['アロナ','プラナ'],
-'アビドス高等学校':['ユメ'],
+'アビドス高等学校':['ユメ','柴大将'],
 'アリウス分校':['マイア','バルバラ','アリウス生徒','ユスティナ信徒','水着信徒','黙示録の天使'],
 'ヴァルキューレ警察学校':['ミスズ','ヴァルキューレ生徒','ヴァルキューレ海警'],
 'オデュッセイア海洋高等学校':['ミナト','アミ','スミカ','ミツキ','サナエ','マキナ','サユリ','オデュッセイア生徒','トライデント部員','クルーズ運営部員'],
@@ -120,12 +122,14 @@ let npcRoster={
 '山海経高級中学校':['カナエ','カグヤ','山海経生徒','玄武商会メンバー','玄龍門','京劇部員'],
 'トリニティ総合学園':['トリニティ生徒','ティーパーティー','正義実現委員会部員','正義実現委員会部員（体操服）','シスターフッド'],
 'ハイランダー鉄道学園':['スオウ','列車乗務員'],
-'百鬼夜行連合学院':['クズノハ','アヤメ'],
-'ミレニアムサイエンススクール':['疑似科学部','ミレニアム生徒'],
+'百鬼夜行連合学院':['クズノハ','アヤメ','アラタ','コクリコ','シュロ','アザミ','ナツキ','ニャン天丸'],
+'ミレニアムサイエンススクール':['疑似科学部','ミライ','ツバサ','ミレニアム生徒'],
 'レッドウィンター連邦学園':['レッドウィンター生徒'],
 '連邦生徒会':['リン','モモカ','アユム','行政官'],
 'SRT特殊学園':['ユキノ'],
 'ワイルドハント芸術学院':['カノン','サヨ','アキラ','ヒロミ','ツムギ','ワイルドハント生徒','寮監隊'],
+'ゲマトリア':['黒服','マエストロ','ゴルコンダ＆デカルコマニー','フランシス','オーウェル','ベアトリーチェ','地下生活者'],
+'デカグラマトン':['デカグラマトン','マルクト','アイン','ソフ','オウル','デカグラマトンの兵士','レイバー'],
 'その他・組織':['カイ','アケミ','ナナミ','アスカ','ニヤニヤ教授','スイコ','ナゴミ','ヨウコ','スケバン（MG）','スケバン（SMG）','スケバン（SR）','海辺のスケバン（MG）','海辺のスケバン（SMG）','ヘルメット団幹部','ヘルメット団','暴走族ボス','暴走族','傭兵','バニーガール・ガード','マフィア','組織員','海賊','ソラ','カイテンレッド','カイテンブラック','カイテングリーン','カイテンイエロー','カイテンピンク','プレジデント','ジェネラル','カイザーPMC理事','PMC兵士','カイザーの特殊部隊員','黒亀組の組員','黒服','マエストロ','ゴルコンダ＆デカルコマニー','フランシス','オーウェル','ベアトリーチェ','地下生活者','プレナパテス','デカグラマトン','マルクト','アイン','ソフ','オウル','デカグラマトンの兵士','レイバー','ドン・アランチーノ','無名の司祭','オートマタ兵士（ロボット）','無名の守護者','無貌の形代','付喪神（化け傘）','くねくね','ペロロ','柴大将','ニャン天丸','デカルト','スズメ亭の女将','DJ B.o.B','シャインキャット']
 };
 let history=[], bags={}, apiLoaded=false;
@@ -136,11 +140,14 @@ history=load(KEY_HISTORY,load('ba_pixiv_random_history_v3',[]));if(!Array.isArra
 bags=load(KEY_BAGS,{});if(!bags||typeof bags!=='object')bags={};
 
 const ALL='__ALL__';
-const schoolEl=document.getElementById('school'), kindEl=document.getElementById('kind'), editor=document.getElementById('editor');
+const schoolEl=document.getElementById('school'), kindEl=document.getElementById('kind'), categoryEl=document.getElementById('category'), editor=document.getElementById('editor');
 const personEl=document.getElementById('person'), hintEl=document.getElementById('hint'), openEl=document.getElementById('open');
 const statusEl=document.getElementById('status');
 const avatarEl=document.getElementById('avatar'), avatarImage=document.getElementById('avatarImage'), avatarFallback=document.getElementById('avatarFallback');
 const portraitCache=new Map();let avatarRequest=0;let portraitIndexPromise=null;
+const NPC_WIKI_TITLES={
+ 'アロナ':'Arona','プラナ':'Plana','ユメ':'Kuchinashi Yume','アリウス生徒':'Generic Student (Arius)','ユスティナ信徒':'Justina Member','水着信徒':'Justina Member Swimsuit','ヴァルキューレ生徒':'Generic Student (Valkyrie)','ゲヘナ生徒':'Generic Student (Gehenna)','トリニティ生徒':'Generic Student (Trinity)','ミレニアム生徒':'Generic Student (Millennium)','山海経生徒':'Generic Student (Shanhaijing)','百鬼夜行生徒':'Generic Student (Hyakkiyako)','ワイルドハント生徒':'Generic Student (Wildhunt)','スケバン（MG）':'Sukeban (MG)','スケバン（SMG）':'Sukeban (SMG)','スケバン（SR）':'Sukeban (SR)','ヘルメット団':'Helmet Gang Members','PMC兵士':'Kaiser PMC Mercenary','オートマタ兵士（ロボット）':'Kaiser PMC Droid','梔子ユメ':'Kuchinashi Yume','柴大将':'Master Shiba','ミライ':'Mirai','ツバサ':'Tsubasa','黒服':'Black Suit','マエストロ':'Maestro','ゴルコンダ＆デカルコマニー':'Golconde','フランシス':'Francis','ベアトリーチェ':'Beatrice','地下生活者':'Underground Dweller','プレナパテス':'Phrenapates','デカグラマトン':'Decagrammaton','マルクト':'Malkuth','アイン':'Ein','ソフ':'Sof','オウル':'Ohr','バルバラ':'Barbara','クズノハ':'Kuzunoha','アヤメ':'Ayame','カイ':'Kai','アケミ':'Akemi','ニヤニヤ教授':'Smiling Professor','スイコ':'Suiko','ナゴミ':'Nagomi','ヨウコ':'Youko','アキラ':'Akira','ヒロミ':'Hiromi','ツムギ':'Tsumugi','マイ':'Mai','シノン':'Shinon','スオウ':'Suou','ユキノ':'Yukino','カナエ':'Kanae','カグヤ':'Kaguya','ミスズ':'Misuzu','アラタ':'Arata','コクリコ':'Kokuriko','シュロ':'Shuro','アザミ':'Azami','ナツキ':'Natsuki','ソラ':'Sora','リン':'Rin','モモカ':'Momoka','アユム':'Ayumu','カヤ':'Kaya','アオイ':'Aoi','ハイネ':'Haine','スモモ':'Sumomo','デカルト':'Descartes','ドン・アランチーノ':'Don Aranchino','くねくね':'Kunekune','ペロロ':'Peroro','ニャン天丸':'Nyanten-maru','カイテンレッド':'Kaiten Red','カイテンブラック':'Kaiten Black','カイテングリーン':'Kaiten Green','カイテンイエロー':'Kaiten Yellow','カイテンピンク':'Kaiten Pink'
+};
 function normalizeCharacterName(value){return String(value||'').replace(/[\s　（）()・]/g,'').toLowerCase();}
 function saveBags(){try{localStorage.setItem(KEY_BAGS,JSON.stringify(bags));}catch(e){}}
 function applyApiStudents(data){
@@ -148,12 +155,17 @@ function applyApiStudents(data){
  for(const item of data){if(!item||!item.name||!item.school)continue;(next[item.school]??=[]).push(item.name);}
  for(const [school,names] of Object.entries(next))roster[school]=[...new Set(names)];
 }
+const GEMATRIA_NAMES=new Set(['黒服','マエストロ','ゴルコンダ＆デカルコマニー','フランシス','オーウェル','ベアトリーチェ','地下生活者']);
+const DECAGRAMMATON_NAMES=new Set(['デカグラマトン','マルクト','アイン','ソフ','オウル','デカグラマトンの兵士','レイバー']);
+const MOB_NAMES=new Set(['アリウス生徒','ユスティナ信徒','水着信徒','黙示録の天使','ヴァルキューレ生徒','ヴァルキューレ海警','オデュッセイア生徒','トライデント部員','クルーズ運営部員','ゲヘナ生徒','風紀委員','救急医学部員','温泉開発部員','陸上部員','山海経生徒','玄武商会メンバー','玄龍門','京劇部員','トリニティ生徒','正義実現委員会部員','正義実現委員会部員（体操服）','シスターフッド','列車乗務員','百鬼夜行生徒','魑魅一座（MG）','魑魅一座（RL）','ミレニアム生徒','レッドウィンター生徒','行政官','ワイルドハント生徒','寮監隊','スケバン（MG）','スケバン（SMG）','スケバン（SR）','海辺のスケバン（MG）','海辺のスケバン（SMG）','ヘルメット団幹部','ヘルメット団','暴走族ボス','暴走族','傭兵','バニーガール・ガード','マフィア','組織員','海賊','PMC兵士','カイザーの特殊部隊員','黒亀組の組員','デカグラマトンの兵士','レイバー','オートマタ兵士（ロボット）','無名の守護者','付喪神（化け傘）']);
+function categoryOf(name, school){if(GEMATRIA_NAMES.has(name)||school==='ゲマトリア')return 'gematria';if(DECAGRAMMATON_NAMES.has(name)||school==='デカグラマトン')return 'decagrammaton';if(MOB_NAMES.has(name))return 'mob';return 'npc';}
 function getPool(scope){
- const kind=kindEl.value, out=[];
- const add=(source,type)=>{for(const [school,names] of Object.entries(source)){if(scope!==ALL&&scope!==school)continue;for(const name of names||[])if(name)out.push({name,school,type});}};
+ const kind=kindEl.value, category=categoryEl.value, out=[];
+ const add=(source,type)=>{for(const [school,names] of Object.entries(source)){if(scope!==ALL&&scope!==school)continue;for(const name of names||[]){if(!name)continue;const categoryValue=type==='student'?'student':categoryOf(name,school);if(type==='student'?(category==='all'&&kind!=='npc'):(category==='all'||category===categoryValue))out.push({name,school,type,category:categoryValue});}}};
  if(kind!=='npc')add(roster,'student');
  if(kind!=='students')add(npcRoster,'npc');
- return out;
+ const seen=new Set();
+ return out.filter(item=>{const key=item.type+'::'+item.name;if(seen.has(key))return false;seen.add(key);return true;});
 }
 function fillEditor(){editor.value=schoolEl.value===ALL?'':(roster[schoolEl.value]||[]).join('\n');editor.disabled=schoolEl.value===ALL;document.getElementById('save').disabled=schoolEl.value===ALL;}
 function fillSchools(){
@@ -189,17 +201,66 @@ async function loadPortraitIndex(){
  })().catch(error=>{portraitIndexPromise=null;throw error;});
  return portraitIndexPromise;
 }
+
+async function loadNpcPortrait(name){
+ const title=NPC_WIKI_TITLES[name];
+ if(!title)return null;
+ const base='https://bluearchive.fandom.com/api.php?origin=*&format=json&action=query&';
+ // Many NPC images are stored on the dedicated /Gallery page, not the character page.
+ const titles=[title+'/Gallery',title];
+ const fileSet=new Set();
+ for(const pageTitle of titles){
+  const pageUrl=base+'prop=images&imlimit=max&titles='+encodeURIComponent(pageTitle);
+  const pageResponse=await fetch(pageUrl,{cache:'force-cache'});
+  if(!pageResponse.ok)continue;
+  const pagePayload=await pageResponse.json();
+  for(const page of Object.values(pagePayload?.query?.pages||{})){
+   for(const file of page?.images||[])if(file?.title)fileSet.add(file.title);
+  }
+ }
+ const score=(file)=>{
+  const f=file.toLowerCase();
+  if(/\bicon\.png$/.test(f))return 0;
+  if(/\bportrait\.png$/.test(f))return 1;
+  if(/\bsprite\.png$/.test(f))return 2;
+  return 9;
+ };
+ const candidates=[...fileSet].filter(f=>score(f)<9).sort((a,b)=>score(a)-score(b));
+ if(candidates.length){
+  const infoUrl=base+'prop=imageinfo&iiprop=url&iiurlwidth=420&titles='+encodeURIComponent(candidates.slice(0,20).join('|'));
+  const infoResponse=await fetch(infoUrl,{cache:'force-cache'});
+  if(infoResponse.ok){
+   const infoPayload=await infoResponse.json();
+   const pages=Object.values(infoPayload?.query?.pages||{});
+   for(const preferred of candidates){
+    const match=pages.find(p=>p.title===preferred);
+    const image=match?.imageinfo?.[0]?.thumburl||match?.imageinfo?.[0]?.url;
+    if(image)return image;
+   }
+  }
+ }
+ // Last resort: a page thumbnail, if the article provides one.
+ const fallbackUrl=base+'prop=pageimages&piprop=original|thumbnail&pithumbsize=420&titles='+encodeURIComponent(title);
+ const fallbackResponse=await fetch(fallbackUrl,{cache:'force-cache'});
+ if(fallbackResponse.ok){
+  const payload=await fallbackResponse.json();
+  const fallbackPage=Object.values(payload?.query?.pages||{})[0];
+  return fallbackPage?.original?.source||fallbackPage?.thumbnail?.source||null;
+ }
+ return null;
+}
 async function showCharacterImage(character){
  hideAvatar();
  const requestId=avatarRequest;
- if(!character || character.type!=='student'){showFallback(character?.name||'画像なし');return;}
+ if(!character){showFallback('画像なし');return;}
  const name=character.name;
  try{
   let imageUrl=portraitCache.get(name);
   if(imageUrl===undefined){
-   const index=await loadPortraitIndex();
-   const key=normalizeCharacterName(name);
-   imageUrl=index.get(key)||null;
+   if(character.type==='student'){
+    const index=await loadPortraitIndex();
+    const key=normalizeCharacterName(name);
+    imageUrl=index.get(key)||null;
    if(!imageUrl){
     // Some datasets list only a given name or nickname in Japanese searchTags.
     // Prefer the longest alias contained in the roster name to avoid weak matches.
@@ -211,7 +272,11 @@ async function showCharacterImage(character){
      }
     }
    }
-   portraitCache.set(name,imageUrl);
+    portraitCache.set(name,imageUrl);
+   }else{
+    imageUrl=await loadNpcPortrait(name);
+    portraitCache.set(name,imageUrl);
+   }
   }
   if(requestId!==avatarRequest)return;
   if(!imageUrl)throw new Error('portrait not found');
@@ -279,7 +344,8 @@ function draw(){
    personEl.textContent=chosen.name;
    personEl.classList.remove('spinning');
    showCharacterImage(chosen);
-   const scopeLabel=(scope===ALL?'全学園・全勢力':scope)+'／'+({all:'全員',students:'生徒のみ',npc:'NPC・モブ'}[kindEl.value]);
+   const categoryLabel=categoryEl.value==='all'?'全カテゴリ':({npc:'NPC',gematria:'ゲマトリア',mob:'モブ',decagrammaton:'デカグラマトン'}[categoryEl.value]);
+   const scopeLabel=(scope===ALL?'全学園・全勢力':scope)+'／'+({all:'全員',students:'生徒のみ',npc:'NPC等'}[kindEl.value])+'／'+categoryLabel;
    hintEl.textContent=`${scopeLabel} ・ 残り${bag.length}人（今回を含めず）`;
    openEl.href=articleUrl(chosen.name);openEl.style.display='block';
    if(bag.length===0)statusEl.textContent='この範囲の全員が選ばれました。次回は新しい周回になります。';
@@ -299,7 +365,7 @@ function updateScope(){
  const n=getPool(schoolEl.value).length;const left=(bags[schoolEl.value]||[]).length;
  statusEl.textContent=`重複なし抽選：有効 ・ 登録${n}件 / 未抽選${left||n}件`;
 }
-schoolEl.addEventListener('change',updateScope);kindEl.addEventListener('change',updateScope);
+schoolEl.addEventListener('change',updateScope);kindEl.addEventListener('change',()=>{categoryEl.disabled=kindEl.value==='students';updateScope();});categoryEl.addEventListener('change',()=>{if(categoryEl.value!=='all'&&kindEl.value==='all')kindEl.value='npc';updateScope();});categoryEl.disabled=kindEl.value==='students';
 document.getElementById('draw').addEventListener('click',draw);
 document.getElementById('save').addEventListener('click',()=>{
  if(schoolEl.value===ALL)return;
